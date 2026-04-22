@@ -5,6 +5,7 @@ export default function Teclado({
   setTexto,
   reproduciendo,
   setReproduciendo,
+  modo = "deletreo",
 }) {
   const abecedario = [
     "Q",
@@ -36,13 +37,16 @@ export default function Teclado({
     "M",
   ];
 
-  const manejarClickLetra = (letra) => {
-    setTexto((prevTexto) => {
-      if (prevTexto === "") {
-        return letra;
-      }
-      return prevTexto + "-" + letra;
-    });
+  const palabrasLSM = ["HOLA", "GRACIAS", "POR FAVOR", "ADIOS", "LSM"];
+
+  const manejarClickBoton = (valor) => {
+    if (modo === "deletreo") {
+      setTexto((prevTexto) =>
+        prevTexto === "" ? valor : prevTexto + "-" + valor,
+      );
+    } else {
+      setTexto(valor);
+    }
   };
 
   const manejarBorrar = () => {
@@ -55,14 +59,21 @@ export default function Teclado({
 
   return (
     <div className="w-full mt-6 px-4">
-      <div className="grid grid-cols-10 gap-2">
-        {abecedario.map((letra) => (
+      <div
+        className={
+          modo === "deletreo"
+            ? "grid grid-cols-10 gap-2"
+            : "flex flex-wrap justify-center gap-3"
+        }
+      >
+        {(modo === "deletreo" ? abecedario : palabrasLSM).map((item) => (
           <button
-            key={letra}
-            onClick={() => manejarClickLetra(letra)}
-            className="bg-univoz-bg text-univoz-dark rounded-md py-2 text-sm font-bold shadow-sm active:bg-univoz-primary active:text-white transition-colors"
+            key={item}
+            onClick={() => manejarClickBoton(item)}
+            className={`bg-univoz-bg text-univoz-dark rounded-md font-bold shadow-sm active:bg-univoz-primary active:text-white transition-colors 
+              ${modo === "deletreo" ? "py-2 text-sm" : "px-4 py-3 text-base min-w-[100px]"}`}
           >
-            {letra}
+            {item}
           </button>
         ))}
       </div>
