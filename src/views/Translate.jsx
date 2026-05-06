@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import cameraIcon from "../assets/camera.png";
 import deleteIcon from "../assets/delete.png";
 import soundIcon from "../assets/sound.png";
@@ -460,18 +461,35 @@ export default function Translate() {
     setIsRecording(!isRecording);
   };
 
+  const navigate = useNavigate();
+
   return (
-    <div className="flex flex-col gap-3 p-4 pb-28 animate-fade-in relative z-10 w-full h-full max-w-lg mx-auto">
+    <div className="min-h-screen bg-[#fafafa] flex flex-col pb-28">
+
+      {/* Sub-header con botón de regreso */}
+      <div className="flex items-center gap-3 px-5 pt-6 pb-3">
+        <button
+          onClick={() => navigate("/perfil")}
+          className="w-10 h-10 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-600 shadow-sm hover:shadow-md transition-shadow"
+        >
+          ←
+        </button>
+        <div>
+          <h2 className="text-lg font-extrabold text-gray-900 leading-tight">Traducir Señas</h2>
+          <p className="text-xs text-gray-400">Detección en tiempo real con IA</p>
+        </div>
+      </div>
+
+    <div className="flex flex-col gap-3 px-4 animate-fade-in relative z-10 w-full max-w-lg mx-auto">
       
       <div className="flex flex-col md:flex-row gap-2">
          {/* Targeta Control Lateralidad */}
-         <div className="bg-white rounded-[1rem] p-2 md:p-3 shadow-md flex justify-between items-center px-4 flex-1">
-            <span className="font-bold text-univoz-dark text-[10px] md:text-xs">Mano Dominante:</span>
-            <div className="flex bg-gray-200 rounded-full p-1 relative w-auto">
-               <div className={`absolute h-[80%] bg-blue-400 rounded-full transition-all duration-300`} 
+         <div className="bg-white rounded-2xl p-2 md:p-3 shadow-sm flex justify-between items-center px-4 flex-1">
+            <span className="font-bold text-[#503980] text-[10px] md:text-xs">Mano Dominante:</span>
+            <div className="flex bg-gray-100 rounded-full p-1 relative w-auto">
+               <div className={`absolute h-[80%] bg-[#503980] rounded-full transition-all duration-300`}
                   style={{ top: '10%', left: handedness === 'Zurdo' ? '1px' : handedness === 'Ambas' ? '33.33%' : '66%', width: '32%' }}>
                </div>
-               
                <button onClick={() => setHandedness("Zurdo")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${handedness==='Zurdo'?'text-white':'text-gray-500'}`}>Izquierda</button>
                <button onClick={() => setHandedness("Ambas")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${handedness==='Ambas'?'text-white':'text-gray-500'}`}>Ambas</button>
                <button onClick={() => setHandedness("Diestro")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${handedness==='Diestro'?'text-white':'text-gray-500'}`}>Derecha</button>
@@ -479,13 +497,12 @@ export default function Translate() {
          </div>
 
          {/* Targeta Control Modo */}
-         <div className="bg-white rounded-[1rem] p-2 md:p-3 shadow-md flex justify-between items-center px-4 flex-1">
-            <span className="font-bold text-univoz-dark text-[10px] md:text-xs">Modo IA:</span>
-            <div className="flex bg-gray-200 rounded-full p-1 relative w-auto">
-               <div className={`absolute h-[80%] bg-univoz-primary rounded-full transition-all duration-300`} 
+         <div className="bg-white rounded-2xl p-2 md:p-3 shadow-sm flex justify-between items-center px-4 flex-1">
+            <span className="font-bold text-[#503980] text-[10px] md:text-xs">Modo IA:</span>
+            <div className="flex bg-gray-100 rounded-full p-1 relative w-auto">
+               <div className={`absolute h-[80%] bg-[#503980] rounded-full transition-all duration-300`}
                   style={{ top: '10%', left: textMode === 'letras' ? '2px' : textMode === 'palabras' ? '33.33%' : '65%', width: '32%' }}>
                </div>
-               
                <button onClick={() => setTextMode("letras")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${textMode==='letras'?'text-white':'text-gray-500'}`}>Letras</button>
                <button onClick={() => setTextMode("palabras")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${textMode==='palabras'?'text-white':'text-gray-500'}`}>Palabras</button>
                <button onClick={() => setTextMode("entrenar")} className={`px-2 md:px-3 py-1.5 text-[9px] md:text-[10px] font-bold rounded-full relative z-10 transition-colors ${textMode==='entrenar'?'text-white':'text-gray-500'}`}>Entrnr</button>
@@ -493,7 +510,7 @@ export default function Translate() {
          </div>
       </div>
 
-      <div className="bg-white rounded-[2rem] p-3 shadow-lg flex flex-col gap-3">
+      <div className="bg-white rounded-3xl p-3 shadow-md flex flex-col gap-3">
         <div className="relative rounded-[1.5rem] overflow-hidden bg-black aspect-[4/4] md:aspect-[4/3] flex items-center justify-center border-4 border-gray-100">
           <video ref={videoRef} autoPlay playsInline muted className="absolute w-full h-full object-cover scale-x-[-1]" />
           <canvas ref={canvasRef} className="absolute w-full h-full object-cover scale-x-[-1] pointer-events-none" />
@@ -597,8 +614,8 @@ export default function Translate() {
 
       </div>
 
-      <div className="bg-[#C4B5FD] rounded-[1.5rem] p-5 shadow-sm relative min-h-[130px] flex flex-col justify-between">
-        <p className="text-black font-extrabold text-lg leading-tight uppercase pr-8 tracking-wide">
+      <div className="bg-[#f5f3ff] border-2 border-[#503980] rounded-2xl p-5 shadow-sm relative min-h-[130px] flex flex-col justify-between">
+        <p className="text-[#503980] font-extrabold text-lg leading-tight uppercase pr-8 tracking-wide">
           {textoTraducido || (textMode==='entrenar' ? "ENTRENANDO SEÑAS. LA IA NO TRADUCIRÁ AQUÍ." : "ESPERANDO SEÑAS...")}
         </p>
         
@@ -617,7 +634,7 @@ export default function Translate() {
         </div>
       </div>
 
-      <div className="bg-[#5B3E96] rounded-[1.2rem] px-5 py-3 shadow-md flex items-center justify-between">
+      <div className="bg-[#503980] rounded-2xl px-5 py-3 shadow-md flex items-center justify-between">
         <span className="text-white font-bold text-sm tracking-wide">LECTURA AUTOMATICA</span>
         <div className="flex items-center gap-2">
           <span className="text-univoz-light text-[10px] md:text-xs font-medium tracking-wide">(VOZ)</span>
@@ -631,6 +648,7 @@ export default function Translate() {
           </button>
         </div>
       </div>
+    </div>
     </div>
   );
 }

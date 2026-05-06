@@ -70,7 +70,7 @@ export default function Teclado({
           <button
             key={item}
             onClick={() => manejarClickBoton(item)}
-            className={`bg-univoz-bg text-univoz-dark rounded-md font-bold shadow-sm active:bg-univoz-primary active:text-white transition-colors 
+            className={`bg-[#f5f3ff] text-[#503980] rounded-xl font-bold shadow-sm active:bg-[#503980] active:text-white transition-colors 
               ${modo === "deletreo" ? "py-2 text-sm" : "px-4 py-3 text-base min-w-[100px]"}`}
           >
             {item}
@@ -78,27 +78,27 @@ export default function Teclado({
         ))}
       </div>
 
-      <div className="flex justify-between gap-2 mt-4">
+      <div className="flex justify-between gap-2 mt-4 pb-2">
         <button
           onClick={manejarBorrar}
-          className="bg-univoz-primary text-white flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-univoz-dark transition-all text-sm"
+          className="bg-[#503980] text-white flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-[#3a2960] transition-all text-sm"
         >
           Borrar
         </button>
 
         <button
           onClick={() => setTexto("")}
-          className="bg-univoz-primary text-white flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-univoz-dark transition-all text-sm"
+          className="bg-[#503980] text-white flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-[#3a2960] transition-all text-sm"
         >
           Limpiar
         </button>
 
         <button
           onClick={() => setReproduciendo(!reproduciendo)}
-          className={`flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-univoz-dark transition-all text-sm ${
+          className={`flex-1 py-3 rounded-full font-semibold shadow-sm active:bg-[#3a2960] transition-all text-sm ${
             reproduciendo
-              ? "bg-univoz-dark text-white"
-              : "bg-univoz-bg text-univoz-dark"
+              ? "bg-[#3a2960] text-white"
+              : "bg-[#f5f3ff] text-[#503980]"
           }`}
         >
           {reproduciendo ? "Detener" : "Comenzar"}

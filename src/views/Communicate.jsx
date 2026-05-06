@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import talk from "../assets/talk.png";
 import sound from "../assets/sound.png";
 import Teclado from "../components/Teclado";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import Avatar from "../components/ui/Avatar";
-import { useGLTF, Outlines } from "@react-three/drei";
 
 export default function Communicate() {
   const [modo, setModo] = useState("deletreo");
@@ -21,12 +21,11 @@ export default function Communicate() {
   const [isListening, setIsListening] = useState(false);
   const modoRef = useRef("deletreo");
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const navigate = useNavigate();
 
-  // Sincronizar refs con estados
   useEffect(() => { opcionRef.current = opcion; }, [opcion]);
   useEffect(() => { modoRef.current = modo; }, [modo]);
 
-  // --- FUNCIÓN ESCUCHAR (TTS) ---
   const speakTexto = () => {
     if (window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
@@ -34,11 +33,7 @@ export default function Communicate() {
       setOpcion("");
       return;
     }
-    // Leer el texto (convertir el formato H-O-L-A a "H O L A" para mejor pronunciación)
-    const textToRead = texto
-      ? texto.replace(/-/g, " ")
-      : "No hay texto que leer";
-
+    const textToRead = texto ? texto.replace(/-/g, " ") : "No hay texto que leer";
     const utterance = new SpeechSynthesisUtterance(textToRead);
     utterance.lang = "es-MX";
     utterance.rate = Math.max(0.5, velocidad * 0.7);
@@ -50,15 +45,11 @@ export default function Communicate() {
     window.speechSynthesis.speak(utterance);
   };
 
-  // Limpiar TTS al desmontar
   useEffect(() => {
-    // Cargar Diccionario de Señas Entrenadas
     try {
       const saved = localStorage.getItem("trained_signs_lsm");
       if (saved) setTrainedDict(JSON.parse(saved));
     } catch(e) { console.error("Error cargando dict", e); }
-
-    // Configuración de Reconocimiento de VozspeakTexto();
     if (opcion === "escuchar") speakTexto();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opcion]);
@@ -69,57 +60,34 @@ export default function Communicate() {
       alert("Tu navegador no soporta reconocimiento de voz. Prueba con Google Chrome.");
       return;
     }
-
-    // Crear instancia nueva cada vez para evitar estado sucio
     const rec = new SpeechRecognition();
     rec.lang = "es-MX";
     rec.continuous = false;
     rec.interimResults = false;
     recognitionRef.current = rec;
-
-    rec.onstart = () => {
-      isListeningRef.current = true;
-      setIsListening(true);
-    };
-
+    rec.onstart = () => { isListeningRef.current = true; setIsListening(true); };
     rec.onresult = (event) => {
       const result = event.results[0][0].transcript;
-      const cleanText = result.toUpperCase().replace(/[.,!?\u00bf\u00a1;:]/g, "").trim();
-
-      // En modo deletreo: separar cada letra de cada palabra con guiones
-      // Ej: "hola" -> "H-O-L-A", "hola mundo" -> "H-O-L-A M-U-N-D-O"
+      const cleanText = result.toUpperCase().replace(/[.,!?¿¡;:]/g, "").trim();
       let formatted;
       if (modoRef.current === "deletreo") {
-        formatted = cleanText
-          .split(" ")
-          .map(word => word.split("").join("-"))
-          .join(" ");
+        formatted = cleanText.split(" ").map(word => word.split("").join("-")).join(" ");
       } else {
         formatted = cleanText;
       }
-
       setTexto(formatted);
       setReproduciendo(true);
       stopListening();
     };
-
-    rec.onerror = (e) => {
-      console.error("STT Error:", e.error);
-      if (e.error !== "aborted") stopListening();
-    };
-
+    rec.onerror = (e) => { if (e.error !== "aborted") stopListening(); };
     rec.onend = () => {
-      // Si sigue en modo escuchar, reiniciar automáticamente
       if (opcionRef.current === "hablar") {
-        setTimeout(() => {
-          if (opcionRef.current === "hablar") rec.start();
-        }, 200);
+        setTimeout(() => { if (opcionRef.current === "hablar") rec.start(); }, 200);
       } else {
         isListeningRef.current = false;
         setIsListening(false);
       }
     };
-
     rec.start();
   };
 
@@ -134,201 +102,159 @@ export default function Communicate() {
   };
 
   useEffect(() => {
-    if (opcion === "hablar") {
-      startListening();
-    } else {
-      stopListening();
-    }
+    if (opcion === "hablar") startListening();
+    else stopListening();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opcion]);
 
   useEffect(() => {
     let active = true;
-    
     const screamHelp = () => {
       if (!active || !sosActive) return;
-      
       const utterance = new SpeechSynthesisUtterance("¡AYUDA! ¡NECESITO ASISTENCIA!");
       utterance.lang = "es-MX";
       utterance.rate = 1.3;
       utterance.pitch = 1.2;
       utterance.volume = 1;
-      
-      utterance.onend = () => {
-        if (active && sosActive) {
-          setTimeout(screamHelp, 500); // Pequeña pausa entre gritos
-        }
-      };
-
-      utterance.onerror = (e) => {
-        console.error("SOS Synth Error:", e);
-        if (active && sosActive) setTimeout(screamHelp, 1000);
-      };
-
+      utterance.onend = () => { if (active && sosActive) setTimeout(screamHelp, 500); };
+      utterance.onerror = (e) => { if (active && sosActive) setTimeout(screamHelp, 1000); };
       window.speechSynthesis.speak(utterance);
     };
-
-    if (sosActive) {
-      window.speechSynthesis.cancel(); 
-      screamHelp();
-    } else {
-      window.speechSynthesis.cancel();
-    }
-
-    return () => {
-      active = false;
-      window.speechSynthesis.cancel();
-    };
+    if (sosActive) { window.speechSynthesis.cancel(); screamHelp(); }
+    else window.speechSynthesis.cancel();
+    return () => { active = false; window.speechSynthesis.cancel(); };
   }, [sosActive]);
 
-  const botonesDeletreo = [
-    "Q",
-    "W",
-    "E",
-    "R",
-    "T",
-    "Y",
-    "U",
-    "I",
-    "O",
-    "P",
-    "A",
-    "S",
-    "D",
-    "F",
-    "G",
-    "H",
-    "J",
-    "K",
-    "L",
-    "Ñ",
-    "Z",
-    "X",
-    "C",
-    "V",
-    "B",
-    "N",
-    "M",
-  ];
-  const botonesPalabras = ["HOLA", "GRACIAS", "POR FAVOR", "ADIOS", "LSM"];
-
   return (
-    <div className={`mx-4 rounded-3xl shadow-md pb-8 flex flex-col items-center mt-32 relative mb-28 transition-all duration-300 ${sosActive ? 'bg-red-50 animate-flash-red ring-8 ring-red-500' : 'bg-white'}`}>
+    <div className={`min-h-screen flex flex-col pb-28 transition-all duration-300 ${sosActive ? "bg-red-50" : "bg-[#fafafa]"}`}>
 
-      {/* --- FILA SUPERIOR: Botones de control (FUERA del canvas, flujo normal) --- */}
-      <div className="w-full flex justify-between items-center px-6 pt-6 pb-2">
-        <div className="flex gap-2">
-           <button
-             onClick={() => isListening ? stopListening() : setOpcion("hablar")}
-             className={`px-4 py-2 rounded-full font-semibold shadow-sm flex items-center justify-center gap-2 transition-all duration-300 ${
-               isListening
-                 ? "bg-red-500 text-white"
-                 : "bg-univoz-bg text-univoz-dark"
-             }`}
-           >
-             <span className={`w-3 h-3 rounded-full flex-shrink-0 ${
-               isListening ? "bg-white animate-ping" : "bg-red-400"
-             }`} />
-             <img src={talk} alt="grabar" className={`w-6 h-6 ${isListening ? "brightness-0 invert" : ""}`} />
-             {isListening && <span className="text-[10px] font-bold tracking-wide">ESCUCHANDO...</span>}
-           </button>
-           <button
-             onClick={() => setOpcion(opcion === "escuchar" ? "" : "escuchar")}
-             className={`px-4 py-2 rounded-full font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors duration-200 ${
-               isSpeaking ? "bg-univoz-primary text-white" : "bg-univoz-bg text-univoz-dark"
-             }`}
-           >
-             <img src={sound} alt="escuchar" className={`w-6 h-6 ${isSpeaking ? "brightness-0 invert animate-bounce" : ""}`} />
-             {isSpeaking && <span className="text-[10px] font-bold">LEYENDO...</span>}
-           </button>
+      {/* Sub-header con botón de regreso */}
+      <div className="flex items-center justify-between px-5 pt-6 pb-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate("/perfil")}
+            className="w-10 h-10 rounded-full border border-gray-200 bg-white flex items-center justify-center text-gray-600 shadow-sm hover:shadow-md transition-shadow"
+          >
+            ←
+          </button>
+          <div>
+            <h2 className="text-lg font-extrabold text-gray-900 leading-tight">Comunicarse</h2>
+            <p className="text-xs text-gray-400">Avatar en Lengua de Señas</p>
+          </div>
         </div>
-        {/* BOTON SOS */}
-        <button 
-           onClick={() => setSosActive(!sosActive)}
-           className={`w-14 h-14 rounded-full flex items-center justify-center font-black text-[10px] transition-all duration-300 shadow-xl border-4 ${sosActive ? 'bg-white text-red-600 border-red-600 animate-pulse-sos scale-110' : 'bg-red-600 text-white border-white'}`}
-        >
-          {sosActive ? 'STOP' : 'SOS'}
-        </button>
-      </div>
 
-      {/* --- CANVAS 3D --- */}
-      <div className="w-full h-80 rounded-2xl overflow-hidden bg-univoz-bg mx-4">
-        <Canvas camera={{ position: [0, 1, 2], fov: 45 }}>
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[5, 2, 2]} intensity={2.5} />
-          <pointLight position={[-3, 2, -2]} intensity={4} color="white" />
-          <Avatar
-            texto={texto}
-            reproduciendo={reproduciendo}
-            velocidad={velocidad}
-            setReproduciendo={setReproduciendo}
-            trainedDict={trainedDict}
-          />
-
-          <OrbitControls
-            target={[0, 0.1, 0]}
-            enablePan={false}
-            minDistance={0.5}
-            maxDistance={0.8}
-            makeDefault
-          />
-        </Canvas>
-      </div>
-
-      <div className="flex gap-2 mt-2 items-center">
-        <h1 className="text-m">Selecciona el modo :</h1>
+        {/* Botón SOS */}
         <button
-          onClick={() => setModo("deletreo")}
-          className={`px-6 py-2 rounded-full font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors duration-200 ${
-            modo === "deletreo"
-              ? "bg-univoz-primary text-white"
-              : "bg-univoz-bg text-univoz-dark"
+          onClick={() => setSosActive(!sosActive)}
+          className={`w-14 h-14 rounded-full flex items-center justify-center font-black text-[11px] transition-all duration-300 shadow-xl border-4 ${
+            sosActive
+              ? "bg-white text-red-600 border-red-600 animate-pulse-sos scale-110"
+              : "bg-red-600 text-white border-white"
           }`}
         >
-          Deletreo
-        </button>
-        <button
-          onClick={() => setModo("palabra")}
-          className={`px-6 py-2 rounded-full font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors duration-200 ${
-            modo === "palabra"
-              ? "bg-univoz-primary text-white"
-              : "bg-univoz-bg text-univoz-dark"
-          }`}
-        >
-          Palabra
+          {sosActive ? "STOP" : "SOS"}
         </button>
       </div>
 
-      <div className="flex flex-col items-center mt-8 w-64">
-        <label>Velocidad de señas : {velocidad}x </label>
-        <input
-          type="range"
-          min={0.5}
-          max={2}
-          step={0.1}
-          value={velocidad}
-          onChange={(e) => setVelocidad(parseFloat(e.target.value))}
-          className="accent-univoz-primary"
+      {/* Card principal */}
+      <div className={`mx-4 bg-white rounded-3xl shadow-md flex flex-col overflow-hidden transition-all duration-300 ${sosActive ? "ring-4 ring-red-400 animate-flash-red" : ""}`}>
+
+        {/* Controles de voz */}
+        <div className="flex gap-2 px-5 pt-4 pb-2">
+          <button
+            onClick={() => isListening ? stopListening() : setOpcion("hablar")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-sm shadow-sm transition-all duration-200 ${
+              isListening ? "bg-red-500 text-white" : "bg-[#f5f3ff] text-[#503980]"
+            }`}
+          >
+            <span className={`w-3 h-3 rounded-full flex-shrink-0 ${isListening ? "bg-white animate-ping" : "bg-red-400"}`} />
+            <img src={talk} alt="grabar" className={`w-5 h-5 ${isListening ? "brightness-0 invert" : ""}`} />
+            {isListening ? <span className="text-[10px] font-bold tracking-wide">ESCUCHANDO...</span> : <span>Dictar</span>}
+          </button>
+
+          <button
+            onClick={() => setOpcion(opcion === "escuchar" ? "" : "escuchar")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-sm shadow-sm transition-all duration-200 ${
+              isSpeaking ? "bg-[#503980] text-white" : "bg-[#f5f3ff] text-[#503980]"
+            }`}
+          >
+            <img src={sound} alt="escuchar" className={`w-5 h-5 ${isSpeaking ? "brightness-0 invert animate-bounce" : ""}`} />
+            {isSpeaking ? <span className="text-[10px] font-bold">LEYENDO...</span> : <span>Escuchar</span>}
+          </button>
+        </div>
+
+        {/* Canvas 3D */}
+        <div className="w-full h-72 bg-[#f5f3ff]">
+          <Canvas camera={{ position: [0, 1, 2], fov: 45 }}>
+            <ambientLight intensity={0.5} />
+            <directionalLight position={[5, 2, 2]} intensity={2.5} />
+            <pointLight position={[-3, 2, -2]} intensity={4} color="white" />
+            <Avatar
+              texto={texto}
+              reproduciendo={reproduciendo}
+              velocidad={velocidad}
+              setReproduciendo={setReproduciendo}
+              trainedDict={trainedDict}
+            />
+            <OrbitControls target={[0, 0.1, 0]} enablePan={false} minDistance={0.5} maxDistance={0.8} makeDefault />
+          </Canvas>
+        </div>
+
+        {/* Modo y velocidad */}
+        <div className="px-5 pt-4 pb-2 flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-semibold text-gray-600">Modo:</span>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setModo("deletreo")}
+                className={`px-4 py-1.5 rounded-full font-semibold text-sm transition-all duration-200 ${
+                  modo === "deletreo" ? "bg-[#503980] text-white shadow-sm" : "bg-[#f5f3ff] text-[#503980]"
+                }`}
+              >Deletreo</button>
+              <button
+                onClick={() => setModo("palabra")}
+                className={`px-4 py-1.5 rounded-full font-semibold text-sm transition-all duration-200 ${
+                  modo === "palabra" ? "bg-[#503980] text-white shadow-sm" : "bg-[#f5f3ff] text-[#503980]"
+                }`}
+              >Palabra</button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 pb-1">
+            <div className="flex justify-between text-xs text-gray-500 font-medium">
+              <span>Velocidad de señas</span>
+              <span className="font-bold text-[#503980]">{velocidad}x</span>
+            </div>
+            <input
+              type="range" min={0.5} max={2} step={0.1} value={velocidad}
+              onChange={(e) => setVelocidad(parseFloat(e.target.value))}
+              className="accent-[#503980]"
+            />
+          </div>
+        </div>
+
+        {/* Input de texto */}
+        <div className="px-5 pb-2">
+          <input
+            type="text"
+            placeholder="Presiona tu(s) Letra(s)/Palabra..."
+            readOnly
+            value={texto}
+            className={`w-full bg-[#f5f3ff] rounded-2xl px-4 py-3 text-center border-2 outline-none font-semibold text-gray-700 transition-colors ${
+              texto !== "" ? "border-[#503980]" : "border-transparent"
+            }`}
+          />
+        </div>
+
+        {/* Teclado */}
+        <Teclado
+          texto={texto}
+          setTexto={setTexto}
+          reproduciendo={reproduciendo}
+          setReproduciendo={setReproduciendo}
+          modo={modo}
         />
       </div>
-
-      <input
-        type="text"
-        placeholder="Preciona tu(s) Letra(s)/Palabra..."
-        readOnly
-        value={texto}
-        className={`w-11/12 bg-gray-100 rounded-full px-4 py-3 mt-4 text-center border-2 outline-none ${
-          texto !== "" ? "border-univoz-primary" : "border-gray-400"
-        }`}
-      />
-
-      <Teclado
-        texto={texto}
-        setTexto={setTexto}
-        reproduciendo={reproduciendo}
-        setReproduciendo={setReproduciendo}
-        modo={modo}
-      />
     </div>
   );
 }

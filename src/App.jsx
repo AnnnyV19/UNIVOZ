@@ -1,21 +1,21 @@
-import Header from "./components/layout/Header";
-import TabNavigation from "./components/layout/TabNavigation";
-import { Route } from "react-router-dom";
-import { Routes } from "react-router-dom";
-import Learning from "./views/Learning";
-import Communicate from "./views/Communicate";
-import Translate from "./views/Translate";
+import { Route, Routes } from "react-router-dom";
+import Splash from "./pages/Splash";
+import Profile from "./pages/Profile";
+import HowItWorks from "./pages/HowItWorks";
+import AppLayout from "./pages/AppLayout";
+import TextToSpeech from "./views/TextToSpeech";
 
 export default function App() {
   return (
-    <div className="min-h-screen overflow-y-auto bg-univoz-light ">
-      <Header />
-      <Routes>
-        <Route path="/" element={<Learning />}></Route>
-        <Route path="/communicate" element={<Communicate />}></Route>
-        <Route path="/translate" element={<Translate />}></Route>
-      </Routes>
-      <TabNavigation />
-    </div>
+    <Routes>
+      {/* Onboarding flow */}
+      <Route path="/"              element={<Splash />} />
+      <Route path="/perfil"        element={<Profile />} />
+      <Route path="/como-funciona" element={<HowItWorks />} />
+      <Route path="/app/nlsm"      element={<TextToSpeech />} />
+
+      {/* Main app — sub-routes manejadas dentro de AppLayout */}
+      <Route path="/app/*" element={<AppLayout />} />
+    </Routes>
   );
 }
